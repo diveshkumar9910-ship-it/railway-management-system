@@ -250,7 +250,8 @@ function AllBookings({ user }) {
               {filteredBookings.map((booking) => (
                 <tr key={booking.id}>
 
-                  <td>{booking.serial_no}</td>
+                  {/* <td>{booking.serial_no}</td> */}
+                  <td>{bookings.findIndex((item) => item.id === booking.id) + 1}</td>
                   <td>{booking.passenger_name || "-"}</td>
                   <td>{booking.order_no}</td>
                   <td>{booking.booking_date}</td>
