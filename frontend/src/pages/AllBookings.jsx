@@ -251,11 +251,7 @@ function AllBookings({ user }) {
                 <tr key={booking.id}>
 
                   {/* <td>{booking.serial_no}</td> */}
-<<<<<<< HEAD
                   <td>{bookings.findIndex((item) => item.id === booking.id) + 1}</td>
-=======
-              <td>{bookings.findIndex((item) => item.id === booking.id) + 1} </td>
->>>>>>> 063f7b1 (Add PDF parser and update booking features)
                   <td>{booking.passenger_name || "-"}</td>
                   <td>{booking.order_no}</td>
                   <td>{booking.booking_date}</td>
