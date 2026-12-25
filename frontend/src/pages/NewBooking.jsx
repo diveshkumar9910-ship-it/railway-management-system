@@ -214,18 +214,48 @@ const updateForm = (e) => {
     return;
   }
 
-  // Step 3: Success
-  const savedData = {
-    ...form,
-    passengers,
-    totalPassengers: passengers.length,
-    finalAmount
-  };
 
-  setSavedBooking(savedData);
-  setSaving(false);
+// Step 3: Success
+const savedData = {
+  ...form,
+  passengers,
+  totalPassengers: passengers.length,
+  finalAmount
+};
 
-  alert("Booking and Passengers Saved Successfully!");
+setSavedBooking(savedData);
+
+// Reset all form fields
+setForm({
+  orderNo: "",
+  trainNo: "",
+  classType: "SL",
+  status: "Confirmed",
+  from: "",
+  to: "",
+  journeyDate: "",
+  journeyTime: "",
+  bookingDate: today,
+  pnr: "",
+  ticketAmount: "",
+  serviceCharges: "",
+  paymentStatus: "Pending",
+  companyName: "",
+  remarks: ""
+});
+
+// Reset passengers
+setPassengers([
+  { name: "", age: "", gender: "Male" }
+]);
+
+// Reset PDF filename
+setPdfFileName("");
+
+setSaving(false);
+
+alert("Booking Saved Successfully! Form is ready for next booking.");
+
 };
 
   return (
