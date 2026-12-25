@@ -1,4 +1,5 @@
 
+import { parseRailwayPdf } from "../utils/parseRailwayPdf";
 import { supabase } from "../lib/supabase";
 import { useState } from "react";
 
@@ -6,8 +7,8 @@ const today = new Date().toLocaleDateString("en-CA");
 
 function NewBooking({ user }) {
   const [passengers, setPassengers] = useState([
-    { name: "", age: "", gender: "Male" }
-  ]);
+  { name: "", age: "", gender: "" }
+]);
 
   const [form, setForm] = useState({
     // trainNo: "",
@@ -31,7 +32,83 @@ function NewBooking({ user }) {
 
   const [savedBooking, setSavedBooking] = useState(null);
 const [saving, setSaving] = useState(false);
-  const updateForm = (e) => {
+const [pdfLoading, setPdfLoading] = useState(false);
+const [pdfFileName, setPdfFileName] = useState("");
+
+
+const handlePdfUpload = async (e) => {
+  const file = e.target.files?.[0];
+
+  if (!file) return;
+
+  setPdfLoading(true);
+
+  try {
+    const data = await parseRailwayPdf(file);
+
+    console.log("PDF PARSER DATA:", data);
+    console.log("PDF EXTRACTED TEXT:", data.extractedText);
+
+    // Available details will be filled.
+    // Missing details will remain blank.
+    setForm((prev) => ({
+      ...prev,
+      trainNo: data.trainNo || "",
+      classType: data.classType || "",
+      status: data.status || "",
+      from: data.from || "",
+      to: data.to || "",
+      journeyDate: data.journeyDate || "",
+      journeyTime: data.journeyTime || "",
+      bookingDate: data.bookingDate || "",
+      pnr: data.pnr || "",
+      ticketAmount:
+        data.ticketAmount !== undefined &&
+        data.ticketAmount !== null
+          ? String(data.ticketAmount)
+          : ""
+    }));
+
+    if (Array.isArray(data.passengers) && data.passengers.length > 0) {
+      setPassengers(
+        data.passengers.map((p) => ({
+          name: p.name || "",
+          age:
+            p.age !== undefined && p.age !== null
+              ? String(p.age)
+              : "",
+          gender: p.gender || ""
+        }))
+      );
+    } else {
+      setPassengers([
+        {
+          name: "",
+          age: "",
+          gender: ""
+        }
+      ]);
+    }
+
+    setPdfFileName(file.name);
+
+    alert(
+      "PDF details extracted successfully!\nPlease review the available details and fill in any missing information."
+    );
+
+  } catch (error) {
+    console.error("PDF Reading Error:", error);
+    setPdfFileName("");
+    alert("PDF Reading Error:\n" + error.message);
+
+  } finally {
+    setPdfLoading(false);
+    e.target.value = "";
+  }
+};
+
+
+const updateForm = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
@@ -42,11 +119,11 @@ const [saving, setSaving] = useState(false);
   };
 
   const addPassenger = () => {
-    setPassengers([
-      ...passengers,
-      { name: "", age: "", gender: "Male" }
-    ]);
-  };
+  setPassengers([
+    ...passengers,
+    { name: "", age: "", gender: "" }
+  ]);
+};
 
   const removePassenger = (index) => {
     if (passengers.length === 1) return;
@@ -160,9 +237,42 @@ const [saving, setSaving] = useState(false);
         </div>
       </header>
 
-      <form className="booking-form" onSubmit={handleSubmit}>
+      {/* <form className="booking-form" onSubmit={handleSubmit}>
 
-        <h2>Passenger Details</h2>
+        <h2>Passenger Details</h2> */}
+        <form className="booking-form" onSubmit={handleSubmit}>
+
+  {/* PDF Upload Section */}
+  <h2>Upload Railway Ticket PDF</h2>
+
+  <div className="pdf-upload-box">
+    <label>
+      Select Railway Ticket PDF
+      <input
+        type="file"
+        accept="application/pdf,.pdf"
+        onChange={handlePdfUpload}
+        disabled={pdfLoading || saving}
+      />
+    </label>
+
+    {pdfLoading && (
+      <p>Reading PDF and extracting details...</p>
+    )}
+
+    {pdfFileName && !pdfLoading && (
+      <p className="success-message">
+        PDF Selected: {pdfFileName}
+      </p>
+    )}
+
+    <small>
+      Upload your railway ticket PDF. Booking details will be filled automatically.
+      Order Number and Service Charges must be entered manually.
+    </small>
+  </div>
+
+  <h2>Passenger Details</h2>
 
         {passengers.map((passenger, index) => (
           <div className="passenger-box" key={index}>
@@ -209,15 +319,17 @@ const [saving, setSaving] = useState(false);
               <label>
                 Gender
                 <select
-                  value={passenger.gender}
-                  onChange={e =>
-                    updatePassenger(index, "gender", e.target.value)
-                  }
-                >
-                  <option>Male</option>
-                  <option>Female</option>
-                  <option>Other</option>
-                </select>
+  value={passenger.gender}
+  onChange={e =>
+    updatePassenger(index, "gender", e.target.value)
+  }
+  required
+>
+  <option value="">Select Gender</option>
+  <option value="Male">Male</option>
+  <option value="Female">Female</option>
+  <option value="Other">Other</option>
+</select>
               </label>
             </div>
           </div>
@@ -275,7 +387,7 @@ const [saving, setSaving] = useState(false);
     required
   />
 </label>
-          <label>
+          {/* <label>
             Class *
             <select name="classType" value={form.classType}
               onChange={updateForm}>
@@ -288,8 +400,18 @@ const [saving, setSaving] = useState(false);
               <option>EC</option>
               <option>3E</option>
             </select>
-          </label>
+          </label> */}
 
+<label>
+  Class *
+  <input
+    name="classType"
+    value={form.classType}
+    onChange={updateForm}
+    placeholder="Enter class (SL, 3A, Economy, etc.)"
+    required
+  />
+</label>
           <label>
             Ticket Status
             <select name="status" value={form.status}
@@ -338,7 +460,7 @@ const [saving, setSaving] = useState(false);
             PNR Number *
             <input name="pnr" value={form.pnr}
               onChange={updateForm} placeholder="Enter PNR"
-              maxLength="10" required />
+              maxLength="30" required />
           </label>
         </div>
 
