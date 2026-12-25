@@ -1,0 +1,444 @@
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (passengers.some(p => !p.name.trim() || !p.age)) {
+      alert("Please fill all passenger details.");
+      return;
+    }
+
+    const booking = {
+      ...form,
+      passengers,
+    //   orderNo: "ORD-" + Date.now(),
+        orderNo: form.orderNo,
+      totalPassengers: passengers.length,
+      finalAmount
+    };
+
+    setSavedBooking(booking);
+    console.log("Booking Preview:", booking);
+  };
+
+
+// this is use to Default service Charges 
+  
+import React, { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+function Settings({ user }) {
+  // const [serviceCharges, setServiceCharges] = useState("0");
+  const [paymentStatus, setPaymentStatus] = useState("Pending");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      alert("Settings Load Error: " + error.message);
+    } else if (data) {
+      setServiceCharges(String(data.default_service_charges));
+      setPaymentStatus(data.default_payment_status);
+    }
+
+    setLoading(false);
+  };
+
+  const saveSettings = async () => {
+    if (serviceCharges === "" || Number(serviceCharges) < 0) {
+      alert("Please enter valid service charges.");
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from("app_settings")
+      .upsert(
+        {
+          user_id: user.id,
+          // default_service_charges: Number(serviceCharges),
+          default_payment_status: paymentStatus,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "user_id" }
+      );
+
+    setSaving(false);
+
+    if (error) {
+      alert("Settings Save Error: " + error.message);
+    } else {
+      alert("Settings Saved Successfully!");
+    }
+  };
+
+  if (loading) {
+    return <h2>Loading Settings...</h2>;
+  }
+
+  return (
+    <div style={{ padding: "25px" }}>
+      <h2>Settings</h2>
+      <p>Manage your Railway Booking System settings.</p>
+
+      <div style={{
+        background: "#fff",
+        padding: "25px",
+        borderRadius: "10px",
+        maxWidth: "600px",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.08)"
+      }}>
+        <h3>Booking Settings</h3>
+
+        {/* <div style={{ marginBottom: "20px" }}>
+          <label>Default Service Charges (₹)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={serviceCharges}
+            onChange={(e) => setServiceCharges(e.target.value)}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: "12px",
+              marginTop: "8px",
+              boxSizing: "border-box"
+            }}
+          />
+        </div> */}
+
+        <div style={{ marginBottom: "20px" }}>
+          <label>Default Payment Status</label>
+          <select
+            value={paymentStatus}
+            onChange={(e) => setPaymentStatus(e.target.value)}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: "12px",
+              marginTop: "8px"
+            }}
+          >
+            <option value="Pending">Pending</option>
+            <option value="Received">Received</option>
+            <option value="Partial">Partial</option>
+          </select>
+        </div>
+
+        <button
+          onClick={saveSettings}
+          disabled={saving}
+          style={{
+            background: "#2563eb",
+            color: "white",
+            padding: "12px 25px",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer"
+          }}
+        >
+          {saving ? "Saving..." : "Save Settings"}
+        </button>
+      </div>
+
+      <div style={{
+        background: "#fff",
+        padding: "25px",
+        borderRadius: "10px",
+        maxWidth: "600px",
+        marginTop: "20px"
+      }}>
+        <h3>Admin Profile</h3>
+        <p><strong>Email:</strong> {user.email}</p>
+        <p><strong>Account ID:</strong> {user.id}</p>
+      </div>
+    </div>
+  );
+}
+
+export default Settings;
+
+
+
+// this is use to Default service Charges ko hataye 
+
+
+import React, { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+
+function Settings({ user }) {
+  const [paymentStatus, setPaymentStatus] = useState("Pending");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      alert("Settings Load Error: " + error.message);
+    } else if (data) {
+      setPaymentStatus(data.default_payment_status);
+    }
+
+    setLoading(false);
+  };
+
+  const saveSettings = async () => {
+    setSaving(true);
+
+    const { error } = await supabase
+      .from("app_settings")
+      .upsert(
+        {
+          user_id: user.id,
+          default_payment_status: paymentStatus,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: "user_id" }
+      );
+
+    setSaving(false);
+
+    if (error) {
+      alert("Settings Save Error: " + error.message);
+    } else {
+      alert("Settings Saved Successfully!");
+    }
+  };
+
+  if (loading) {
+    return <h2>Loading Settings...</h2>;
+  }
+
+  return (
+    <div style={{ padding: "25px" }}>
+      <h2>Settings</h2>
+      <p>Manage your Railway Booking System settings.</p>
+
+      <div
+        style={{
+          background: "#fff",
+          padding: "25px",
+          borderRadius: "10px",
+          maxWidth: "600px",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.08)"
+        }}
+      >
+        <h3>Booking Settings</h3>
+
+        <div style={{ marginBottom: "20px" }}>
+          <label>Default Payment Status</label>
+
+          <select
+            value={paymentStatus}
+            onChange={(e) => setPaymentStatus(e.target.value)}
+            style={{
+              display: "block",
+              width: "100%",
+              padding: "12px",
+              marginTop: "8px"
+            }}
+          >
+            <option value="Pending">Pending</option>
+            <option value="Received">Received</option>
+            <option value="Partial">Partial</option>
+          </select>
+        </div>
+
+        <button
+          onClick={saveSettings}
+          disabled={saving}
+          style={{
+            background: "#2563eb",
+            color: "white",
+            padding: "12px 25px",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer"
+          }}
+        >
+          {saving ? "Saving..." : "Save Settings"}
+        </button>
+      </div>
+
+      <div
+        style={{
+          background: "#fff",
+          padding: "25px",
+          borderRadius: "10px",
+          maxWidth: "600px",
+          marginTop: "20px"
+        }}
+      >
+        <h3>Admin Profile</h3>
+        <p>
+          <strong>Email:</strong> {user.email}
+        </p>
+        <p>
+          <strong>Account ID:</strong> {user.id}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default Settings;
+
+
+
+ const pendingPayments = bookings.filter(
+    (item) =>
+      item.payment_status === "Pending" ||
+      item.payment_status === "Partial"
+  );
+
+  const periodPendingPayments = pendingPayments.filter(
+    (item) => isInSelectedPeriod(item.booking_date)
+  );
+
+  const pendingPaymentAmount = periodPendingPayments.reduce(
+    (sum, item) => sum + Number(item.final_amount || 0),
+    0
+  );
+
+
+
+
+
+// regx for upload file
+
+const handlePdfUpload = async (e) => {
+  const file = e.target.files?.[0];
+
+  if (!file) return;
+
+  setPdfLoading(true);
+
+  try {
+    const data = await parseRailwayPdf(file);
+    console.log("PDF PARSER DATA:", data);
+console.log("PDF EXTRACTED TEXT:", data.extractedText);
+
+    // Check all required booking fields
+    const requiredFields = {
+      "Train / Flight Number": data.trainNo,
+      "Class": data.classType,
+      "Ticket Status": data.status,
+      "From": data.from,
+      "To": data.to,
+      "Journey Date": data.journeyDate,
+      "Journey Time": data.journeyTime,
+      "Booking Date": data.bookingDate,
+      "PNR / Booking Reference": data.pnr,
+      "Ticket Amount": data.ticketAmount
+    };
+
+    const missingFields = Object.entries(requiredFields)
+      .filter(([key, value]) =>
+        value === undefined ||
+        value === null ||
+        String(value).trim() === ""
+      )
+      .map(([key]) => key);
+
+    // Validate passengers
+    if (!Array.isArray(data.passengers) || data.passengers.length === 0) {
+      missingFields.push("Passenger Details");
+    } else {
+      data.passengers.forEach((p, index) => {
+        if (!p.name || !p.name.trim()) {
+          missingFields.push(`Passenger ${index + 1} Name`);
+        }
+
+        if (
+          p.age === undefined ||
+          p.age === null ||
+          String(p.age).trim() === "" ||
+          !Number.isFinite(Number(p.age)) ||
+          Number(p.age) < 0 ||
+          Number(p.age) > 120
+        ) {
+          missingFields.push(`Passenger ${index + 1} Age`);
+        }
+
+        if (!["Male", "Female", "Other"].includes(p.gender)) {
+          missingFields.push(`Passenger ${index + 1} Gender`);
+        }
+      });
+    }
+
+    // Reject the complete PDF if anything is missing
+    if (missingFields.length > 0) {
+      throw new Error(
+        "PDF rejected. The following information is missing or invalid:\n\n" +
+        missingFields.join("\n")
+      );
+    }
+
+    // Validate ticket amount
+    if (
+      !Number.isFinite(Number(data.ticketAmount)) ||
+      Number(data.ticketAmount) < 0
+    ) {
+      throw new Error("Invalid Ticket Amount in PDF.");
+    }
+
+    // Fill the form only after all validations pass
+    setForm((prev) => ({
+      ...prev,
+      trainNo: data.trainNo,
+      classType: data.classType,
+      status: data.status,
+      from: data.from,
+      to: data.to,
+      journeyDate: data.journeyDate,
+      journeyTime: data.journeyTime,
+      bookingDate: data.bookingDate,
+      pnr: data.pnr,
+      ticketAmount: String(data.ticketAmount)
+    }));
+
+    setPassengers(
+      data.passengers.map((p) => ({
+        name: p.name.trim(),
+        age: String(p.age),
+        gender: p.gender
+      }))
+    );
+
+    setPdfFileName(file.name);
+
+    alert(
+      "PDF details extracted successfully!\nPlease review all fields before saving."
+    );
+
+  } catch (error) {
+    console.error("PDF Reading Error:", error);
+
+    setPdfFileName("");
+
+    alert("PDF Reading Error:\n" + error.message);
+
+  } finally {
+    setPdfLoading(false);
+    e.target.value = "";
+  }
+};
