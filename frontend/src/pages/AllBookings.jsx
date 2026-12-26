@@ -9,6 +9,14 @@ function AllBookings({ user }) {
   const [statusFilter, setStatusFilter] = useState("All");
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+
+const [editForm, setEditForm] = useState({
+  ticket_status: "",
+  remarks: ""
+});
+
+const [savingEdit, setSavingEdit] = useState(false);
 
   // Fetch All Bookings
   const fetchBookings = async () => {
@@ -131,6 +139,70 @@ function AllBookings({ user }) {
       setDeletingId(null);
     }
   };
+
+
+// Start Editing
+const handleEdit = (booking) => {
+  setEditingId(booking.id);
+
+  setEditForm({
+    ticket_status: booking.ticket_status || "Other",
+    remarks: booking.remarks || ""
+  });
+};
+
+// Cancel Editing
+const handleCancelEdit = () => {
+  setEditingId(null);
+
+  setEditForm({
+    ticket_status: "",
+    remarks: ""
+  });
+};
+
+// Save Edited Booking
+const handleSaveEdit = async (bookingId) => {
+  setSavingEdit(true);
+  setError("");
+
+  try {
+    const { error: updateError } = await supabase
+      .from("bookings")
+      .update({
+        ticket_status: editForm.ticket_status,
+        remarks: editForm.remarks
+      })
+      .eq("id", bookingId)
+      .eq("user_id", user.id);
+
+    if (updateError) throw updateError;
+
+    setBookings((prev) =>
+      prev.map((booking) =>
+        booking.id === bookingId
+          ? {
+              ...booking,
+              ticket_status: editForm.ticket_status,
+              remarks: editForm.remarks
+            }
+          : booking
+      )
+    );
+
+    setEditingId(null);
+
+    alert("Booking updated successfully!");
+
+  } catch (error) {
+    console.error("Update Booking Error:", error);
+    setError("Update Error: " + error.message);
+
+  } finally {
+    setSavingEdit(false);
+  }
+};
+
 
   // Search and Status Filter
   const filteredBookings = bookings.filter((booking) => {
@@ -264,23 +336,93 @@ function AllBookings({ user }) {
                   <td>{money(booking.service_charges)}</td>
                   <td>{money(booking.final_amount)}</td>
                   <td>{booking.payment_status}</td>
-                  <td>{booking.ticket_status}</td>
+                 <td>
+  {editingId === booking.id ? (
+    <select
+      value={editForm.ticket_status}
+      onChange={(e) =>
+        setEditForm({
+          ...editForm,
+          ticket_status: e.target.value
+        })
+      }
+    >
+      <option value="Confirmed">Confirmed</option>
+      <option value="RAC">RAC</option>
+      <option value="Waiting">Waiting</option>
+      <option value="Other">Other</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+  ) : (
+    booking.ticket_status
+  )}
+</td>
                   <td>{booking.company_name || "-"}</td>
-                  <td>{booking.remarks || "-"}</td>
-
-                  {/* Delete Button */}
                   <td>
-                    <button
-                      type="button"
-                      className="delete-btn"
-                      onClick={() => handleDelete(booking)}
-                      disabled={deletingId !== null}
-                    >
-                      {deletingId === booking.id
-                        ? "Deleting..."
-                        : "Delete"}
-                    </button>
-                  </td>
+  {editingId === booking.id ? (
+    <textarea
+      value={editForm.remarks}
+      onChange={(e) =>
+        setEditForm({
+          ...editForm,
+          remarks: e.target.value
+        })
+      }
+      rows="3"
+      placeholder="Enter remarks"
+    />
+  ) : (
+    booking.remarks || "-"
+  )}
+</td>
+
+                 
+<td>
+  {editingId === booking.id ? (
+    <>
+      <button
+        type="button"
+        className="save-btn"
+        onClick={() => handleSaveEdit(booking.id)}
+        disabled={savingEdit}
+      >
+        {savingEdit ? "Saving..." : "Save"}
+      </button>
+
+      <button
+        type="button"
+        className="refresh-btn"
+        onClick={handleCancelEdit}
+        disabled={savingEdit}
+      >
+        Cancel
+      </button>
+    </>
+  ) : (
+    <>
+      <button
+        type="button"
+        className="edit-btn"
+        onClick={() => handleEdit(booking)}
+        disabled={editingId !== null || deletingId !== null}
+      >
+        Edit
+      </button>
+
+      <button
+        type="button"
+        className="delete-btn"
+        onClick={() => handleDelete(booking)}
+        disabled={editingId !== null || deletingId !== null}
+      >
+        {deletingId === booking.id
+          ? "Deleting..."
+          : "Delete"}
+      </button>
+    </>
+  )}
+</td>
+
 
                 </tr>
               ))}
